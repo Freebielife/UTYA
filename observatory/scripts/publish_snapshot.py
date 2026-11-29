@@ -31,7 +31,7 @@ def publish(root: Path, branch: str = "main", retries: int = 3) -> None:
     if retries < 1 or retries > 5:
         raise PublishError("Invalid publication retry count")
 
-    from publication_bundle import export_bundle
+    from scripts.publication_bundle import export_bundle
     export_bundle(root)
 
     command(root, "git", "config", "user.name", "github-actions[bot]")

@@ -45,6 +45,20 @@ jobs:
         continue-on-error: true
         working-directory: observatory
         run: python3 -m scripts.refresh_observatory
+      - name: Publish verified data independently
+        working-directory: observatory
+        run: |
+          python3 verify.py --snapshot-only
+          mkdir -p ../data
+          cp data/snapshot.json ../data/snapshot.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- data/snapshot.json ../data/snapshot.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh UTYA data independently of HTML"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
       - name: Build and verify standalone HTML
         working-directory: observatory
         run: |
@@ -52,7 +66,7 @@ jobs:
           python3 verify.py
       - name: Commit fresh snapshot and HTML to main
         working-directory: observatory
-        run: python3 scripts/publish_snapshot.py
+        run: python3 -m scripts.publish_snapshot
       - name: Report partial collection
         if: steps.collect.outcome == 'failure'
         run: exit 1

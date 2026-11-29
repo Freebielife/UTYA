@@ -1,12 +1,10 @@
-import importlib.util
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
-spec = importlib.util.spec_from_file_location("publication_bundle", Path(__file__).resolve().parents[1] / "scripts/publication_bundle.py")
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
+from scripts import publication_bundle as module
+from scripts.snapshot_codec import encode
 
 
 class PublicationBundleTest(unittest.TestCase):
@@ -35,3 +33,15 @@ class PublicationBundleTest(unittest.TestCase):
                 module.export_bundle(project)
             self.assertEqual((Path(temp) / "index.html").read_bytes(), old)
             self.assertEqual(json.loads((Path(temp) / "data/snapshot.json").read_text())["updated"], 123)
+
+    def test_exports_compressed_bundle(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = self.fixture(temp)
+            snapshot = {"token": "test", "schema": 1, "updated": 123,
+                        "rows": [{"wallet": "repeated-address-" * 5} for _ in range(100)]}
+            payload = encode(snapshot)
+            self.assertEqual(json.loads(payload)["codec"], "dict-v1")
+            (project / "data/snapshot.json").write_text(json.dumps(snapshot))
+            (project / "index.html").write_text('<script id="snapshot" type="application/json">' + payload + '</script>')
+            module.export_bundle(project)
+            self.assertEqual(json.loads((Path(temp) / "data/snapshot.json").read_text()), snapshot)

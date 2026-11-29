@@ -3,6 +3,7 @@ import json
 import os
 import re
 from pathlib import Path
+from scripts.snapshot_codec import decode
 
 
 def export_bundle(project_root):
@@ -11,7 +12,7 @@ def export_bundle(project_root):
     page = (project_root / "index.html").read_bytes()
     snapshot = (project_root / "data/snapshot.json").read_bytes()
     embedded = re.search(rb'<script id="snapshot" type="application/json">(.*?)</script>', page, re.S)
-    if not embedded or json.loads(embedded[1]) != json.loads(snapshot):
+    if not embedded or decode(embedded[1]) != json.loads(snapshot):
         raise ValueError("Publication page and snapshot differ; keep the previous bundle")
     for relative, content in (("data/snapshot.json", snapshot), ("index.html", page)):
         target = repository_root / relative
